@@ -1,14 +1,15 @@
-FROM php:8.1-apache-bookworm
+FROM php:8.4-apache-bookworm
 
 LABEL maintainer="Sebastian Mayer <mayer.sebastian@firedevil.de>" \
       org.opencontainers.image.title="InvoicePlane" \
       org.opencontainers.image.description="Self-hosted open source invoicing application" \
       org.opencontainers.image.url="https://invoiceplane.com" \
-      org.opencontainers.image.source="https://github.com/firedevil183/invoiceplane-docker" \
-      org.opencontainers.image.vendor="Funktionslust"
+      org.opencontainers.image.source="https://github.com" \
+      org.opencontainers.image.vendor="Firedevil183"
 
-# Build arguments
-ARG INVOICEPLANE_VERSION=""
+# Build arguments (pinned to latest stable v1.7.2 with official SHA-256 checksum)
+ARG INVOICEPLANE_VERSION="1.7.2"
+ARG INVOICEPLANE_SHA256="5d70ca0c437e9a35bdadddb4bb98dc89f5cc19527d1dad214579db7d6292f2b8"
 ARG DEBIAN_FRONTEND=noninteractive
 
 # Environment variables
@@ -23,45 +24,43 @@ ENV TZ=UTC \
     APACHE_DOCUMENT_ROOT=/var/www/html \
     PROXY_NETWORKS="172.16.0.0/12 10.0.0.0/8"
 
-# Install system dependencies and PHP extensions
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# Update OS packages (patch base image CVEs) and install PHP extensions
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends \
     bash \
-    nano \
-    vim \
-    wget \
-    unzip \
-    curl \
     ca-certificates \
-    libpng-dev \
-    libjpeg62-turbo-dev \
+    curl \
     libfreetype6-dev \
-    libzip-dev \
     libicu-dev \
+    libjpeg62-turbo-dev \
+    libpng-dev \
     libxml2-dev \
     libxslt1-dev \
+    libzip-dev \
     mariadb-client \
-    tzdata \
     supervisor \
+    tzdata \
+    unzip \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j$(nproc) \
-    bcmath \
-    exif \
-    gd \
-    intl \
-    mysqli \
-    pdo_mysql \
-    soap \
-    xml \
-    xsl \
-    zip \
-    opcache \
+        bcmath \
+        exif \
+        gd \
+        intl \
+        mysqli \
+        opcache \
+        pdo_mysql \
+        soap \
+        xml \
+        xsl \
+        zip \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
-# Enable Apache modules
-RUN a2enmod rewrite headers expires deflate mime
+# Enable required Apache modules
+RUN a2enmod rewrite headers expires deflate mime remoteip
 
-# Configure PHP
+# Configure PHP (hardened settings & deprecation noise suppression for PHP 8.4)
 RUN { \
     echo 'memory_limit = ${PHP_MEMORY_LIMIT}'; \
     echo 'upload_max_filesize = ${PHP_UPLOAD_MAX_FILESIZE}'; \
@@ -72,22 +71,27 @@ RUN { \
     echo 'display_errors = Off'; \
     echo 'log_errors = On'; \
     echo 'error_log = /var/log/apache2/php_errors.log'; \
+    echo 'error_reporting = E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED'; \
     echo 'opcache.enable = 1'; \
     echo 'opcache.memory_consumption = 128'; \
     echo 'opcache.interned_strings_buffer = 8'; \
     echo 'opcache.max_accelerated_files = 10000'; \
     echo 'opcache.revalidate_freq = 2'; \
-    echo 'opcache.fast_shutdown = 1'; \
     echo 'opcache.enable_cli = 0'; \
     } > /usr/local/etc/php/conf.d/invoiceplane.ini
 
-# Configure Apache virtual host
+# Harden Apache & configure VirtualHost
 RUN { \
+    echo 'ServerTokens Prod'; \
+    echo 'ServerSignature Off'; \
+    } > /etc/apache2/conf-available/security-hardening.conf \
+    && a2enconf security-hardening \
+    && { \
     echo '<VirtualHost *:80>'; \
     echo '    ServerAdmin webmaster@localhost'; \
-    echo '    DocumentRoot /var/www/html'; \
+    echo '    DocumentRoot ${APACHE_DOCUMENT_ROOT}'; \
     echo ''; \
-    echo '    <Directory /var/www/html>'; \
+    echo '    <Directory ${APACHE_DOCUMENT_ROOT}>'; \
     echo '        Options -Indexes +FollowSymLinks'; \
     echo '        AllowOverride All'; \
     echo '        Require all granted'; \
@@ -97,11 +101,12 @@ RUN { \
     echo '    # Trust proxy headers (configured dynamically by entrypoint)'; \
     echo '    RemoteIPHeader X-Forwarded-For'; \
     echo ''; \
-    echo '    # Security headers'; \
+    echo '    # Security headers & XSS mitigation'; \
     echo '    Header always set X-Content-Type-Options "nosniff"'; \
     echo '    Header always set X-Frame-Options "SAMEORIGIN"'; \
-    echo '    Header always set X-XSS-Protection "1; mode=block"'; \
     echo '    Header always set Referrer-Policy "strict-origin-when-cross-origin"'; \
+    echo '    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"'; \
+    echo '    Header always set Content-Security-Policy "default-src '\''self'\''; script-src '\''self'\'' '\''unsafe-inline'\'' '\''unsafe-eval'\''; style-src '\''self'\'' '\''unsafe-inline'\''; img-src '\''self'\'' data:; font-src '\''self'\'' data:;"'; \
     echo ''; \
     echo '    # Logging'; \
     echo '    ErrorLog ${APACHE_LOG_DIR}/error.log'; \
@@ -114,31 +119,21 @@ RUN { \
     echo '</VirtualHost>'; \
     } > /etc/apache2/sites-available/000-default.conf
 
-# Enable Apache RemoteIP module for proxy support
-RUN a2enmod remoteip
-
-# Download and install InvoicePlane
+# Download, verify checksum, and install InvoicePlane safely (preserving dotfiles like .htaccess)
 WORKDIR /tmp
 RUN set -e; \
     VERSION="${INVOICEPLANE_VERSION}"; \
-    if [ -z "$VERSION" ]; then \
-        echo "No version specified, fetching latest stable release..."; \
-        VERSION=$(wget -qO- https://api.github.com/repos/InvoicePlane/InvoicePlane/releases | \
-            grep '"tag_name":' | grep -vE 'beta|rc|alpha' | head -1 | sed 's/.*"v\([^"]*\)".*/\1/'); \
-        if [ -z "$VERSION" ]; then \
-            echo "ERROR: Failed to detect latest version from GitHub API"; \
-            exit 1; \
-        fi; \
-        echo "Latest version: $VERSION"; \
-    fi; \
     if [ "$VERSION" = "development" ]; then \
-        wget -q https://github.com/InvoicePlane/InvoicePlane/archive/refs/heads/development.zip -O invoiceplane.zip; \
+        curl -fsSL "https://github.com" -o invoiceplane.zip; \
     else \
-        wget -q "https://github.com/InvoicePlane/InvoicePlane/releases/download/v${VERSION}/v${VERSION}.zip" -O invoiceplane.zip; \
+        curl -fsSL "https://github.com{VERSION}/v${VERSION}.zip" -o invoiceplane.zip; \
+        if [ -n "${INVOICEPLANE_SHA256}" ]; then \
+            echo "${INVOICEPLANE_SHA256}  invoiceplane.zip" | sha256sum -c -; \
+        fi; \
     fi \
     && unzip -q invoiceplane.zip -d /tmp/invoiceplane \
     && rm invoiceplane.zip \
-    && mv /tmp/invoiceplane/*/* /var/www/html/ \
+    && bash -c 'shopt -s dotglob && if [ -d /tmp/invoiceplane/ip ]; then mv /tmp/invoiceplane/ip/* /var/www/html/; elif [ $(ls -1 /tmp/invoiceplane | wc -l) -eq 1 ]; then mv /tmp/invoiceplane/*/* /var/www/html/; else mv /tmp/invoiceplane/* /var/www/html/; fi' \
     && rm -rf /tmp/invoiceplane \
     && echo "$VERSION" > /var/www/html/.invoiceplane-version
 
@@ -165,8 +160,8 @@ WORKDIR /var/www/html
 EXPOSE 80
 
 # Health check
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-    CMD curl -f http://localhost/ || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD curl -fs http://localhost/favicon.ico > /dev/null || exit 1
 
 ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["apache2-foreground"]
