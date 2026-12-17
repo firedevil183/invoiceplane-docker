@@ -1,44 +1,92 @@
 services:
   invoiceplane:
-    build: .
-    image: funktionslust/invoiceplane:latest
-    container_name: invoiceplane
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: invoiceplane:1.7.2
+    container_name: invoiceplane-app
     restart: unless-stopped
-    ports:
-      - "8080:80"
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
-      - TZ=UTC
-      - IP_DB_HOSTNAME=mariadb
-      - IP_DB_DATABASE=invoiceplane
-      - IP_DB_USERNAME=invoiceplane
-      - IP_DB_PASSWORD=change_this_password
-      - PROXY_NETWORKS=172.16.0.0/12 10.0.0.0/8
-      - INSTALL_EINVOICE_TEMPLATES=zugferdv23extended
+      TZ: ${TZ:-Europe/Berlin}
+      IP_URL: ${IP_URL:-http://localhost:8080}
+      IP_DB_HOSTNAME: db
+      IP_DB_PORT: 3306
+      IP_DB_DATABASE: ${DB_NAME:-invoiceplane}
+      IP_DB_USERNAME: ${DB_USER:-invoiceplane}
+      IP_DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
+      PROXY_NETWORKS: ${PROXY_NETWORKS:-172.16.0.0/12 10.0.0.0/8}
+      INSTALL_EINVOICE_TEMPLATES: ${INSTALL_EINVOICE_TEMPLATES:-zugferdv23extended}
+      DISABLE_SETUP: ${DISABLE_SETUP:-false}
+      CI_ENV: production
+      ENABLE_DEBUG: "false"
+      SESS_REGENERATE_DESTROY: "true"
+      ENABLE_X_CONTENT_TYPE_OPTIONS: "true"
+    ports:
+      # Bind only to localhost if using a reverse proxy on the same host (e.g. "127.0.0.1:8080:80")
+      - "${APP_PORT:-8080}:80"
     volumes:
       - invoiceplane_uploads:/var/www/html/uploads
       - invoiceplane_logs:/var/www/html/application/logs
-    depends_on:
-      mariadb:
-        condition: service_healthy
+      # Persist ipconfig.php across container recreations so setup state & encryption keys survive
+      - ./data/ipconfig.php:/var/www/html/ipconfig.php
+    networks:
+      - backend
+    # Container security hardening
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+      - NET_BIND_SERVICE
 
-  mariadb:
-    image: mariadb:11.6
+  db:
+    image: mariadb:11.4
     container_name: invoiceplane-db
     restart: unless-stopped
     environment:
-      - MYSQL_ROOT_PASSWORD=change_this_root_password
-      - MYSQL_DATABASE=invoiceplane
-      - MYSQL_USER=invoiceplane
-      - MYSQL_PASSWORD=change_this_password
+      TZ: ${TZ:-Europe/Berlin}
+      MARIADB_DATABASE: ${DB_NAME:-invoiceplane}
+      MARIADB_USER: ${DB_USER:-invoiceplane}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD must be set in .env}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=256M
     volumes:
-      - mariadb_data:/var/lib/mysql
+      - invoiceplane_db:/var/lib/mysql
+    networks:
+      - backend
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
 
 volumes:
   invoiceplane_uploads:
   invoiceplane_logs:
-  mariadb_data:
+  invoiceplane_db:
+
+networks:
+  backend:
+    driver: bridge
