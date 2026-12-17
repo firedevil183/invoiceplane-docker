@@ -1,10 +1,10 @@
 FROM php:8.1-apache-bookworm
 
-LABEL maintainer="Funktionslust GmbH - Wolfgang Stark <info@funktionslust.digital>" \
+LABEL maintainer="Sebastian Mayer <mayer.sebastian@firedevil.de>" \
       org.opencontainers.image.title="InvoicePlane" \
       org.opencontainers.image.description="Self-hosted open source invoicing application" \
       org.opencontainers.image.url="https://invoiceplane.com" \
-      org.opencontainers.image.source="https://github.com/funktionslust/invoiceplane-docker" \
+      org.opencontainers.image.source="https://github.com/firedevil183/invoiceplane-docker" \
       org.opencontainers.image.vendor="Funktionslust"
 
 # Build arguments
