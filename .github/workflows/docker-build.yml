@@ -224,7 +224,7 @@ jobs:
             INVOICEPLANE_VERSION=${{ matrix.version }}
             INVOICEPLANE_SHA256=${{ matrix.sha256 }}
 
-  merge-manifest:
+    merge-manifest:
     name: Merge manifest ${{ matrix.version }}
     needs: [detect-versions, build]
     if: needs.detect-versions.outputs.has_versions == 'true'
@@ -232,6 +232,10 @@ jobs:
     strategy:
       matrix: ${{ fromJson(needs.detect-versions.outputs.merge_matrix) }}
     steps:
+      - name: Checkout
+        if: matrix.version == needs.detect-versions.outputs.latest_version
+        uses: actions/checkout@v4
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
