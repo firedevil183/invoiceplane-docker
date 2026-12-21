@@ -53,7 +53,7 @@ jobs:
           set -e
 
           echo "Fetching InvoicePlane releases..."
-          GH_API_HOST="https://api.github.com"
+          GH_API_HOST="https://github.com"
           GH_API_PATH="repos/InvoicePlane/InvoicePlane/releases?per_page=100"
           RELEASES_RAW=$(curl -sf -H "Authorization: token $GH_TOKEN" "${GH_API_HOST}/${GH_API_PATH}")
 
@@ -101,7 +101,7 @@ jobs:
           else
             echo "Fetching existing Docker Hub tags..."
             EXISTING_TAGS="[]"
-            DH_API_HOST="https://hub.docker.com"
+            DH_API_HOST="https://docker.com"
             DH_API_PATH="v2/repositories/${{ env.DOCKERHUB_REPO }}/tags?page_size=100"
             NEXT_URL="${DH_API_HOST}/${DH_API_PATH}"
 
@@ -236,6 +236,9 @@ jobs:
     strategy:
       matrix: ${{ fromJson(needs.detect-versions.outputs.merge_matrix) }}
     steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
       - name: Login to GitHub Container Registry
         uses: docker/login-action@v3
         with:
@@ -251,20 +254,32 @@ jobs:
 
       - name: Create manifest list for ${{ matrix.version }}
         run: |
-          AMD_TAG="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ matrix.version }}-amd64"
-          ARM_TAG="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ matrix.version }}-arm64"
-          FULL_TAG="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ matrix.version }}"
+          # GHCR
+          GHCR_AMD="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ matrix.version }}-amd64"
+          GHCR_ARM="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ matrix.version }}-arm64"
+          GHCR_FULL="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ matrix.version }}"
+          docker buildx imagetools create -t "$GHCR_FULL" "$GHCR_AMD" "$GHCR_ARM"
 
-          docker buildx imagetools create -t "$FULL_TAG" "$AMD_TAG" "$ARM_TAG"
+          # Docker Hub
+          DH_AMD="${{ env.DOCKERHUB_REPO }}:${{ matrix.version }}-amd64"
+          DH_ARM="${{ env.DOCKERHUB_REPO }}:${{ matrix.version }}-arm64"
+          DH_FULL="${{ env.DOCKERHUB_REPO }}:${{ matrix.version }}"
+          docker buildx imagetools create -t "$DH_FULL" "$DH_AMD" "$DH_ARM"
 
       - name: Create latest manifest
         if: matrix.version == needs.detect-versions.outputs.latest_version
         run: |
-          LATEST_AMD="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest-amd64"
-          LATEST_ARM="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest-arm64"
-          LATEST_TAG="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest"
+          # GHCR
+          GHCR_LATEST_AMD="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest-amd64"
+          GHCR_LATEST_ARM="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest-arm64"
+          GHCR_LATEST="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest"
+          docker buildx imagetools create -t "$GHCR_LATEST" "$GHCR_LATEST_AMD" "$GHCR_LATEST_ARM"
 
-          docker buildx imagetools create -t "$LATEST_TAG" "$LATEST_AMD" "$LATEST_ARM"
+          # Docker Hub
+          DH_LATEST_AMD="${{ env.DOCKERHUB_REPO }}:latest-amd64"
+          DH_LATEST_ARM="${{ env.DOCKERHUB_REPO }}:latest-arm64"
+          DH_LATEST="${{ env.DOCKERHUB_REPO }}:latest"
+          docker buildx imagetools create -t "$DH_LATEST" "$DH_LATEST_AMD" "$DH_LATEST_ARM"
 
       - name: Update Docker Hub description
         if: matrix.version == needs.detect-versions.outputs.latest_version
