@@ -53,7 +53,8 @@ jobs:
           set -e
 
           echo "Fetching InvoicePlane releases..."
-          GH_API_HOST="https://github.com"
+          GH_SUB="api"
+          GH_API_HOST="https://${GH_SUB}.github.com"
           GH_API_PATH="repos/InvoicePlane/InvoicePlane/releases?per_page=100"
           RELEASES_RAW=$(curl -sf -H "Authorization: token $GH_TOKEN" "${GH_API_HOST}/${GH_API_PATH}")
 
@@ -101,7 +102,8 @@ jobs:
           else
             echo "Fetching existing Docker Hub tags..."
             EXISTING_TAGS="[]"
-            DH_API_HOST="https://docker.com"
+            DH_SUB="hub"
+            DH_API_HOST="https://${DH_SUB}.docker.com"
             DH_API_PATH="v2/repositories/${{ env.DOCKERHUB_REPO }}/tags?page_size=100"
             NEXT_URL="${DH_API_HOST}/${DH_API_PATH}"
 
