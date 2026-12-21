@@ -33,7 +33,7 @@ env:
   IMAGE_NAME: ${{ github.repository }}
   DOCKERHUB_REPO: firedevil183/invoiceplane-docker
   MAX_VERSIONS_TO_BUILD: 5
-  MIN_VERSION: "1.7.0"
+  MIN_VERSION: "1.7.2"
 
 jobs:
   detect-versions:
