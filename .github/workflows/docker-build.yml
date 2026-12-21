@@ -172,9 +172,6 @@ jobs:
     needs: detect-versions
     if: needs.detect-versions.outputs.has_versions == 'true'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
     strategy:
       matrix: ${{ fromJson(needs.detect-versions.outputs.build_matrix) }}
       fail-fast: false
@@ -189,11 +186,11 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Login to GitHub Container Registry
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          password: ${{ secrets.GHCR_TOKEN }}
 
       - name: Login to Docker Hub
         uses: docker/login-action@v4
@@ -230,11 +227,8 @@ jobs:
   merge-manifest:
     name: Merge manifest ${{ matrix.version }}
     needs: [detect-versions, build]
-    if: always() && needs.detect-versions.outputs.has_versions == 'true'
+    if: needs.detect-versions.outputs.has_versions == 'true'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
     strategy:
       matrix: ${{ fromJson(needs.detect-versions.outputs.merge_matrix) }}
     steps:
@@ -242,11 +236,11 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Login to GitHub Container Registry
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          password: ${{ secrets.GHCR_TOKEN }}
 
       - name: Login to Docker Hub
         uses: docker/login-action@v4
