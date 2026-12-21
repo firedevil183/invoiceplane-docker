@@ -1,0 +1,270 @@
+name: Build and Push Docker Images
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      invoiceplane_version:
+        description: 'InvoicePlane version to build (e.g., 1.7.2). Leave empty to auto-detect missing versions.'
+        required: false
+        default: ''
+      force_rebuild:
+        description: 'Force rebuild even if tag exists'
+        required: false
+        default: 'false'
+        type: boolean
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+  DOCKERHUB_REPO: firedevil183/invoiceplane-docker
+  MAX_VERSIONS_TO_BUILD: 5
+  MIN_VERSION: "1.7.0"
+
+jobs:
+  detect-versions:
+    name: Detect versions to build
+    runs-on: ubuntu-latest
+    outputs:
+      build_matrix: ${{ steps.set-matrix.outputs.build_matrix }}
+      merge_matrix: ${{ steps.set-matrix.outputs.merge_matrix }}
+      latest_version: ${{ steps.set-matrix.outputs.latest_version }}
+      has_versions: ${{ steps.set-matrix.outputs.has_versions }}
+    steps:
+      - name: Determine versions to build
+        id: set-matrix
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+
+          echo "Fetching InvoicePlane releases..."
+          GH_API_HOST="https://api.github.com"
+          GH_API_PATH="repos/InvoicePlane/InvoicePlane/releases?per_page=100"
+          RELEASES_RAW=$(curl -sf -H "Authorization: token $GH_TOKEN" "${GH_API_HOST}/${GH_API_PATH}")
+
+          if [ -z "$RELEASES_RAW" ]; then
+            echo "::error::Failed to fetch releases from GitHub API"
+            exit 1
+          fi
+
+          ALL_RELEASES=$(echo "$RELEASES_RAW" | jq -c --arg min "${{ env.MIN_VERSION }}" '
+            def parse_ver: split(".") | map(tonumber);
+            ($min | parse_ver) as $min_v |
+            [ .[]
+              | select(.prerelease == false and .draft == false)
+              | . as $rel
+              | ($rel.tag_name | ltrimstr("v")) as $ver
+              | select($ver | test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))
+              | select(($ver | parse_ver) >= $min_v)
+              | {
+                  version: $ver,
+                  sha256: (
+                    ($rel.assets[0].digest // "" | ltrimstr("sha256:"))
+                    | if . == "" then (($rel.body | capture("SHA-256\\s*\\|\\s*`?(?<hash>[a-f0-9]{64})`?"; "i").hash) // "") else . end
+                  )
+                }
+            ]
+            | sort_by(.version | parse_ver)
+            | reverse
+          ')
+
+          if [ "$ALL_RELEASES" = "[]" ] || [ -z "$ALL_RELEASES" ]; then
+            echo "::error::No stable releases found >= ${{ env.MIN_VERSION }}"
+            exit 1
+          fi
+
+          LATEST_VERSION=$(echo "$ALL_RELEASES" | jq -r '.[0].version')
+          echo "Latest version: $LATEST_VERSION"
+          echo "latest_version=$LATEST_VERSION" >> $GITHUB_OUTPUT
+
+          if [ -n "${{ github.event.inputs.invoiceplane_version }}" ]; then
+            MANUAL_VERSION="${{ github.event.inputs.invoiceplane_version }}"
+            echo "Manual version requested: $MANUAL_VERSION"
+            VERSIONS_TO_BUILD=$(echo "$ALL_RELEASES" | jq -c --arg v "$MANUAL_VERSION" '
+              map(select(.version == $v)) | if length == 0 then [{"version": $v, "sha256": ""}] else . end
+            ')
+          else
+            echo "Fetching existing Docker Hub tags..."
+            EXISTING_TAGS="[]"
+            DH_API_HOST="https://hub.docker.com"
+            DH_API_PATH="v2/repositories/${{ env.DOCKERHUB_REPO }}/tags?page_size=100"
+            NEXT_URL="${DH_API_HOST}/${DH_API_PATH}"
+
+            while [ -n "$NEXT_URL" ] && [ "$NEXT_URL" != "null" ]; do
+              RESPONSE=$(curl -sf "$NEXT_URL" || echo '{"results":[]}')
+              PAGE_TAGS=$(echo "$RESPONSE" | jq -r '[.results[].name] // []')
+              EXISTING_TAGS=$(jq -n --argjson a "$EXISTING_TAGS" --argjson b "$PAGE_TAGS" '$a + $b')
+              NEXT_URL=$(echo "$RESPONSE" | jq -r '.next // empty')
+            done
+
+            if [ "${{ github.event.inputs.force_rebuild }}" = "true" ]; then
+              echo "Force rebuild requested - building all versions"
+              VERSIONS_TO_BUILD="$ALL_RELEASES"
+            else
+              VERSIONS_TO_BUILD=$(jq -n \
+                --argjson releases "$ALL_RELEASES" \
+                --argjson existing "$EXISTING_TAGS" \
+                '[ $releases[] | select(.version as $v | ($existing | index($v)) == null) ]')
+            fi
+          fi
+
+          VERSION_COUNT=$(echo "$VERSIONS_TO_BUILD" | jq 'length')
+          if [ "$VERSION_COUNT" -gt "${{ env.MAX_VERSIONS_TO_BUILD }}" ]; then
+            echo "::warning::Limiting builds to ${{ env.MAX_VERSIONS_TO_BUILD }} versions (found $VERSION_COUNT)"
+            VERSIONS_TO_BUILD=$(echo "$VERSIONS_TO_BUILD" | jq --arg max "${{ env.MAX_VERSIONS_TO_BUILD }}" '.[:($max | tonumber)]')
+            VERSION_COUNT="${{ env.MAX_VERSIONS_TO_BUILD }}"
+          fi
+
+          echo "Versions to build ($VERSION_COUNT): $VERSIONS_TO_BUILD"
+
+          if [ "$VERSION_COUNT" -eq 0 ]; then
+            echo "No new versions to build"
+            echo "has_versions=false" >> $GITHUB_OUTPUT
+            echo "build_matrix={\"include\":[]}" >> $GITHUB_OUTPUT
+            echo "merge_matrix={\"include\":[]}" >> $GITHUB_OUTPUT
+          else
+            echo "has_versions=true" >> $GITHUB_OUTPUT
+
+            BUILD_MATRIX=$(echo "$VERSIONS_TO_BUILD" | jq -c '{
+              include: [
+                .[] as $v |
+                {
+                  version: $v.version,
+                  arch: "amd64",
+                  platform: "linux/amd64",
+                  sha256: $v.sha256
+                },
+                {
+                  version: $v.version,
+                  arch: "arm64",
+                  platform: "linux/arm64",
+                  sha256: $v.sha256
+                }
+              ]
+            }')
+            echo "build_matrix=$BUILD_MATRIX" >> $GITHUB_OUTPUT
+
+            MERGE_MATRIX=$(echo "$VERSIONS_TO_BUILD" | jq -c '{
+              include: [.[] | {version: .version, sha256: .sha256}]
+            }')
+            echo "merge_matrix=$MERGE_MATRIX" >> $GITHUB_OUTPUT
+          fi
+
+  build:
+    name: Build (${{ matrix.arch }}) ${{ matrix.version }}
+    needs: detect-versions
+    if: needs.detect-versions.outputs.has_versions == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: ${{ fromJson(needs.detect-versions.outputs.build_matrix) }}
+      fail-fast: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+            ${{ env.DOCKERHUB_REPO }}
+          tags: |
+            type=raw,value=${{ matrix.version }}-${{ matrix.arch }}
+            type=raw,value=latest-${{ matrix.arch }},enable=${{ matrix.version == needs.detect-versions.outputs.latest_version }}
+
+      - name: Build and push (${{ matrix.arch }})
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: ${{ matrix.platform }}
+          push: true
+          provenance: false
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            INVOICEPLANE_VERSION=${{ matrix.version }}
+            INVOICEPLANE_SHA256=${{ matrix.sha256 }}
+
+  merge-manifest:
+    name: Merge manifest ${{ matrix.version }}
+    needs: [detect-versions, build]
+    if: always() && needs.detect-versions.outputs.has_versions == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: ${{ fromJson(needs.detect-versions.outputs.merge_matrix) }}
+    steps:
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Create manifest list for ${{ matrix.version }}
+        run: |
+          AMD_TAG="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ matrix.version }}-amd64"
+          ARM_TAG="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ matrix.version }}-arm64"
+          FULL_TAG="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ matrix.version }}"
+
+          docker buildx imagetools create -t "$FULL_TAG" "$AMD_TAG" "$ARM_TAG"
+
+      - name: Create latest manifest
+        if: matrix.version == needs.detect-versions.outputs.latest_version
+        run: |
+          LATEST_AMD="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest-amd64"
+          LATEST_ARM="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest-arm64"
+          LATEST_TAG="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest"
+
+          docker buildx imagetools create -t "$LATEST_TAG" "$LATEST_AMD" "$LATEST_ARM"
+
+      - name: Update Docker Hub description
+        if: matrix.version == needs.detect-versions.outputs.latest_version
+        uses: peter-evans/dockerhub-description@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: ${{ env.DOCKERHUB_REPO }}
+          short-description: ${{ github.event.repository.description }}

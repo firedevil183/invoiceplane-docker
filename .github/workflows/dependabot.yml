@@ -1,0 +1,23 @@
+version: 2
+updates:
+  # GitHub Actions (z. B. actions/checkout, docker/build-push-action)
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  # Dockerfile & docker-compose.yml (php:8.4-apache, mariadb:11.4, composer:2)
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    groups:
+      docker-images:
+        patterns:
+          - "*"
