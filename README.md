@@ -144,8 +144,7 @@ docker exec -it invoiceplane-app logs -p       # PHP error log
 docker exec -it invoiceplane-app logs -a       # Apache error log
 ```
 
-For more information: [InvoicePlane E-Invoices Repository](https://github.com/InvoicePlane/InvoicePlane)
-
+For more information: [InvoicePlane E-Invoices Repository](https://github.com/InvoicePlane/InvoicePlane-e-invoices)
 ## Docker Image Tags
 
 Available on both [Docker Hub](https://hub.docker.com/r/firedevil183/invoiceplane-docker) and [GitHub Container Registry](https://github.com/firedevil183/invoiceplane-docker/pkgs/container/invoiceplane-docker):
