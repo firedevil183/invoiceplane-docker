@@ -23,4 +23,4 @@ You can expect an initial response within **72 hours**. Once verified, a fix wil
 
 ### Upstream InvoicePlane Vulnerabilities
 If the vulnerability affects the upstream **InvoicePlane** PHP application itself rather than the Docker packaging:
-* Please report it directly to the upstream project via the [InvoicePlane Security Advisories](https://github.com) page.
+* Please report it directly to the upstream project via the [InvoicePlane Security Advisories](https://github.com/InvoicePlane/InvoicePlane/security/advisories) page.
