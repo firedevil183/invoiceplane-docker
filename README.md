@@ -144,11 +144,11 @@ docker exec -it invoiceplane-app logs -p       # PHP error log
 docker exec -it invoiceplane-app logs -a       # Apache error log
 ```
 
-For more information: [InvoicePlane E-Invoices Repository](https://github.com)
+For more information: [InvoicePlane E-Invoices Repository](https://github.com/InvoicePlane/InvoicePlane)
 
 ## Docker Image Tags
 
-Available on both [Docker Hub](https://hub.docker.com/r/firedevil183/invoiceplane) and [GitHub Container Registry](https://github.com):
+Available on both [Docker Hub](https://hub.docker.com/r/firedevil183/invoiceplane-docker) and [GitHub Container Registry](https://github.com/firedevil183/invoiceplane-docker/pkgs/container/invoiceplane-docker):
 
 <!-- TAGS_START -->
 
@@ -162,18 +162,5 @@ Available on both [Docker Hub](https://hub.docker.com/r/firedevil183/invoiceplan
 ```bash
 docker pull firedevil183/invoiceplane-docker:latest
 docker pull firedevil183/invoiceplane-docker:dev
-```
 
-## License
-
-This Docker image configuration (Dockerfile, scripts, etc.) is licensed under the MIT License - see [LICENSE](LICENSE).
-
-InvoicePlane itself is licensed under its own MIT-style license - see [InvoicePlane LICENSE](https://github.com)
-
----
-
-## Maintainer
-
-**Sebastian Mayer**  
-GitHub: https://github.com/firedevil183
 
