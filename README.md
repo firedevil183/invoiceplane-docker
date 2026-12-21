@@ -17,12 +17,12 @@ Hardened, multi-architecture Docker image for InvoicePlane — self-hosted open 
 
 **Tags:**
 - `latest` - Latest stable InvoicePlane release
-- `1.7.x` - Specific version tags (all stable releases >= 1.7.0)
+- `1.7.x` - Specific version tags (all stable releases >= 1.7.2)
 - `dev` - Development branch (bleeding edge)
 
 ## Features
 
-- All stable InvoicePlane releases >= 1.7.0 (automatically built)
+- All stable InvoicePlane releases >= 1.7.2 (automatically built)
 - E-Invoice Support (ZUGFeRD, Factur-X, UBL, FacturaE, FatturaPA)
 - Multi-architecture: `linux/amd64` and `linux/arm64`
 - PHP 8.4 with Apache on Debian Trixie, OPcache enabled
@@ -131,7 +131,7 @@ environment:
 You can also install templates manually using the interactive script:
 
 ```bash
-docker exec -it invoiceplane-app download-einvoice-templates.sh
+docker exec -it invoiceplane download-einvoice-templates.sh
 ```
 
 ### Viewing Logs
@@ -139,9 +139,9 @@ docker exec -it invoiceplane-app download-einvoice-templates.sh
 Inspect InvoicePlane, PHP, or Apache logs directly inside the container:
 
 ```bash
-docker exec -it invoiceplane-app logs          # InvoicePlane application log
-docker exec -it invoiceplane-app logs -p       # PHP error log
-docker exec -it invoiceplane-app logs -a       # Apache error log
+docker exec -it invoiceplane logs          # InvoicePlane application log
+docker exec -it invoiceplane logs -p       # PHP error log
+docker exec -it invoiceplane logs -a       # Apache error log
 ```
 
 For more information: [InvoicePlane E-Invoices Repository](https://github.com/InvoicePlane/InvoicePlane-e-invoices)
@@ -154,7 +154,7 @@ Available on both [Docker Hub](https://hub.docker.com/r/firedevil183/invoiceplan
 | Tag | Description |
 |-----|-------------|
 | `latest` | Latest stable release |
-| `1.7.2`, `1.7.1`, `1.7.0` | Specific versions |
+| `1.7.2` | Specific versions |
 | `dev` | Development branch |
 <!-- TAGS_END -->
 
