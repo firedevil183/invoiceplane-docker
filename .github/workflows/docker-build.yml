@@ -170,6 +170,9 @@ jobs:
     needs: detect-versions
     if: needs.detect-versions.outputs.has_versions == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     strategy:
       matrix: ${{ fromJson(needs.detect-versions.outputs.build_matrix) }}
       fail-fast: false
@@ -227,6 +230,9 @@ jobs:
     needs: [detect-versions, build]
     if: always() && needs.detect-versions.outputs.has_versions == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     strategy:
       matrix: ${{ fromJson(needs.detect-versions.outputs.merge_matrix) }}
     steps:
