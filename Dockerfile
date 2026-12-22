@@ -1,4 +1,4 @@
-FROM php:8.4-apache
+FROM php:8.6-apache
 
 LABEL maintainer="firedevil183"
 LABEL description="Hardened InvoicePlane Docker image with e-invoice support"
