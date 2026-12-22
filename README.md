@@ -6,9 +6,7 @@
 [![Latest InvoicePlane](https://img.shields.io/github/v/release/InvoicePlane/InvoicePlane?label=InvoicePlane)](https://github.com/InvoicePlane/InvoicePlane/releases)
 [![Build Status](https://github.com/firedevil183/invoiceplane-docker/actions/workflows/docker-build.yml/badge.svg)](https://github.com/firedevil183/invoiceplane-docker/actions/workflows/docker-build.yml)
 [![Security Scan](https://github.com/firedevil183/invoiceplane-docker/actions/workflows/security-scan.yml/badge.svg)](https://github.com/firedevil183/invoiceplane-docker/actions/workflows/security-scan.yml)
-
-[![Buy Me A Coffee](https://shields.io)](https://www.buymeacoffee.com/firedevil183)
-
+[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/firedevil183)
 
 Hardened, multi-architecture Docker image for InvoicePlane — self-hosted open source invoicing with e-invoice support (ZUGFeRD, Factur-X, UBL).
 
@@ -197,3 +195,9 @@ Available on both [Docker Hub](https://hub.docker.com/r/firedevil183/invoiceplan
 docker pull firedevil183/invoiceplane-docker:latest
 docker pull firedevil183/invoiceplane-docker:dev
 ```
+
+## Support
+
+If this project saves you time in your homelab or business setup, consider supporting its ongoing maintenance and development:
+
+[![Buy Me A Coffee](https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png)](https://www.buymeacoffee.com/firedevil183)
