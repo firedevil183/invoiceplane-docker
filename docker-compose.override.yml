@@ -1,0 +1,7 @@
+services:
+  invoiceplane:
+    environment:
+      ENABLE_DEBUG: "true"
+      CI_ENV: development
+    ports:
+      - "8080:80"
