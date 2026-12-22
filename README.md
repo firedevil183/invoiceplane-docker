@@ -7,6 +7,9 @@
 [![Build Status](https://github.com/firedevil183/invoiceplane-docker/actions/workflows/docker-build.yml/badge.svg)](https://github.com/firedevil183/invoiceplane-docker/actions/workflows/docker-build.yml)
 [![Security Scan](https://github.com/firedevil183/invoiceplane-docker/actions/workflows/security-scan.yml/badge.svg)](https://github.com/firedevil183/invoiceplane-docker/actions/workflows/security-scan.yml)
 
+[![Buy Me A Coffee](https://shields.io)](https://www.buymeacoffee.com/firedevil183)
+
+
 Hardened, multi-architecture Docker image for InvoicePlane — self-hosted open source invoicing with e-invoice support (ZUGFeRD, Factur-X, UBL).
 
 > **Note:** This image is for InvoicePlane v1.x. [InvoicePlane v2](https://github.com/InvoicePlane/InvoicePlane-v2) is a separate project currently in development.
