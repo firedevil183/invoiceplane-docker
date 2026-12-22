@@ -7,9 +7,6 @@ LABEL description="Hardened InvoicePlane Docker image with e-invoice support"
 ARG INVOICEPLANE_VERSION=1.7.2
 ARG INVOICEPLANE_SHA256=""
 
-# Use bash with pipefail for all RUN instructions
-SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-
 # Avoid interactive prompts during package installation
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -24,25 +21,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libzip-dev \
         unzip \
         curl \
-        gnupg \
         sqlite3 \
         libsqlite3-dev \
         libpq-dev \
-        lsb-release \
         default-mysql-client \
     && rm -rf /var/lib/apt/lists/* \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install "-j$(nproc)" gd \
     && docker-php-ext-install mbstring exif pcntl bcmath zip pdo pdo_mysql pdo_pgsql pdo_sqlite opcache
-
-# Install ZUGFeRD / e-invoice dependencies
-# hadolint ignore=DL3008
-RUN curl -fsSL https://invoice21.de | gpg --dearmor -o /usr/share/keyrings/invoice21.gpg \
-    && echo "deb [signed-by=/usr/share/keyrings/invoice21.gpg] https://invoice21.de stable main" > /etc/apt/sources.list.d/invoice21.list \
-    && apt-get update && apt-get install -y --no-install-recommends \
-        zugferdview \
-        facturx-tools \
-    && rm -rf /var/lib/apt/lists/*
 
 # Enable Apache modules, harden server signature & include runtime proxy configs from /tmp (for read_only: true)
 RUN a2enmod remoteip rewrite headers expires \
