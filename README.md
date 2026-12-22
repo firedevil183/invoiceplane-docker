@@ -4,15 +4,15 @@
 [![Docker Pulls](https://img.shields.io/docker/pulls/firedevil183/invoiceplane-docker)](https://hub.docker.com/r/firedevil183/invoiceplane-docker)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Latest InvoicePlane](https://img.shields.io/github/v/release/InvoicePlane/InvoicePlane?label=InvoicePlane)](https://github.com/InvoicePlane/InvoicePlane/releases)
-[![Build Status](https://github.com/firedevil183/invoiceplane-docker/actions/workflows/docker-build.yml/badge.svg)](https://github.com/firedevil183/invoiceplane-docker/actions/workflows/docker-build.yml)
-[![Security Scan](https://github.com/firedevil183/invoiceplane-docker/actions/workflows/security-scan.yml/badge.svg)](https://github.com/firedevil183/invoiceplane-docker/actions/workflows/security-scan.yml)
+[![Build Status](https://github.com/firedevil183de/invoiceplane-docker/actions/workflows/docker-build.yml/badge.svg)](https://github.com/firedevil183de/invoiceplane-docker/actions/workflows/docker-build.yml)
+[![Security Scan](https://github.com/firedevil183de/invoiceplane-docker/actions/workflows/security-scan.yml/badge.svg)](https://github.com/firedevil183de/invoiceplane-docker/actions/workflows/security-scan.yml)
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/firedevil183)
 
 Hardened, multi-architecture Docker image for InvoicePlane — self-hosted open source invoicing with e-invoice support (ZUGFeRD, Factur-X, UBL).
 
 > **Note:** This image is for InvoicePlane v1.x. [InvoicePlane v2](https://github.com/InvoicePlane/InvoicePlane-v2) is a separate project currently in development.
 
-**GitHub:** [https://github.com/firedevil183/invoiceplane-docker](https://github.com/firedevil183/invoiceplane-docker)  
+**GitHub:** [https://github.com/firedevil183de/invoiceplane-docker](https://github.com/firedevil183de/invoiceplane-docker)  
 **Docker Hub:** [https://hub.docker.com/r/firedevil183/invoiceplane-docker](https://hub.docker.com/r/firedevil183/invoiceplane-docker)
 
 **Tags:**
@@ -180,7 +180,7 @@ docker compose up -d
 
 ## Docker Image Tags
 
-Available on both [Docker Hub](https://hub.docker.com/r/firedevil183/invoiceplane-docker) and [GitHub Container Registry](https://github.com/firedevil183/invoiceplane-docker/pkgs/container/invoiceplane-docker):
+Available on both [Docker Hub](https://hub.docker.com/r/firedevil183/invoiceplane-docker) and [GitHub Container Registry](https://github.com/firedevil183de/invoiceplane-docker/pkgs/container/invoiceplane-docker):
 
 <!-- TAGS_START -->
 
@@ -192,8 +192,8 @@ Available on both [Docker Hub](https://hub.docker.com/r/firedevil183/invoiceplan
 <!-- TAGS_END -->
 
 ```bash
-docker pull firedevil183/invoiceplane-docker:latest
-docker pull firedevil183/invoiceplane-docker:dev
+docker pull firedevil183de/invoiceplane-docker:latest
+docker pull firedevil183de/invoiceplane-docker:dev
 ```
 
 ## Support
