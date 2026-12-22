@@ -7,6 +7,9 @@ LABEL description="Hardened InvoicePlane Docker image with e-invoice support"
 ARG INVOICEPLANE_VERSION=1.7.2
 ARG INVOICEPLANE_SHA256=""
 
+# Use bash with pipefail for all RUN instructions
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
 # Avoid interactive prompts during package installation
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -57,7 +60,7 @@ RUN { \
 
 # Download, verify (if SHA256 is provided) and extract InvoicePlane
 RUN curl -fsSL -o /tmp/invoiceplane.zip \
-        "https://github.com{INVOICEPLANE_VERSION}/v${INVOICEPLANE_VERSION}.zip" \
+        "https://github.com/InvoicePlane/InvoicePlane/releases/download/v${INVOICEPLANE_VERSION}/v${INVOICEPLANE_VERSION}.zip" \
     && if [ -n "${INVOICEPLANE_SHA256}" ]; then \
         echo "${INVOICEPLANE_SHA256}  /tmp/invoiceplane.zip" | sha256sum -c -; \
     fi \
