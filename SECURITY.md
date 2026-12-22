@@ -8,7 +8,7 @@ Security updates and container rebuilds are provided for the latest stable Invoi
 | ------------- | ------------------ |
 | `latest` (`1.7.x`) | :white_check_mark: |
 | `dev`         | :white_check_mark: |
-| `< 1.7.0`     | :x:                |
+| `< 1.7.2`     | :x:                |
 
 ## Reporting a Vulnerability
 
@@ -23,4 +23,4 @@ You can expect an initial response within **72 hours**. Once verified, a fix wil
 
 ### Upstream InvoicePlane Vulnerabilities
 If the vulnerability affects the upstream **InvoicePlane** PHP application itself rather than the Docker packaging:
-* Please report it directly to the upstream project via the [InvoicePlane Security Advisories](https://github.com/InvoicePlane/InvoicePlane/security/advisories) page.
+* Please report it directly to the upstream project via the [InvoicePlane Security Advisories](https://github.com) page.
