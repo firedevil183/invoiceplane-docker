@@ -1,5 +1,11 @@
 services:
   invoiceplane:
+    healthcheck:
+      test: ["CMD", "/bin/bash", "/var/www/html/healthcheck.sh"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     image: firedevil183/invoiceplane-docker:latest
     build:
       context: .
