@@ -294,8 +294,8 @@ jobs:
 
             ### Docker Pull
             ```bash
-            docker pull firedevil183/invoiceplane-docker:\${{ matrix.version }}
-            docker pull ghcr.io/firedevil183/invoiceplane-docker:\${{ matrix.version }}
+            docker pull firedevil183de/invoiceplane-docker:\${{ matrix.version }}
+            docker pull ghcr.io/firedevil183de/invoiceplane-docker:\${{ matrix.version }}
             ```
 
       - name: Update Docker Hub description
