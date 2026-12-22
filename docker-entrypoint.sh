@@ -45,9 +45,11 @@ update_ipconfig_key() {
     safe_value=$(escape_sed "${raw_value}")
 
     if grep -q "^${key}=" "${file}"; then
-        sed "s|^${key}=.*|${key}=${safe_value}|" "${file}" > /tmp/ipconfig.tmp
-        cat /tmp/ipconfig.tmp > "${file}"
-        rm -f /tmp/ipconfig.tmp
+        local tmp_file
+        tmp_file=$(mktemp /tmp/ipconfig.XXXXXX)
+        sed "s|^${key}=.*|${key}=${safe_value}|" "${file}" > "${tmp_file}"
+        cat "${tmp_file}" > "${file}"
+        rm -f "${tmp_file}"
     else
         printf '%s=%s\n' "${key}" "${raw_value}" >> "${file}"
     fi
@@ -198,15 +200,19 @@ EOF
         chown www-data:www-data "${ip_config}" 2>/dev/null || true
         chmod 640 "${ip_config}" 2>/dev/null || true
         log "ipconfig.php configuration complete"
+    else
+        log "ipconfig.php is missing or read-only. Skipping environment variable injection."
     fi
 
     # Configure proxy headers support in CodeIgniter (only if config.php is writable)
     if [ -f "${config_config}" ] && [ -w "${config_config}" ]; then
         log "Configuring proxy header support..."
         if ! grep -q "proxy_ips" "${config_config}"; then
-            sed "/\$config\['index_page'\]/a \$config['proxy_ips'] = '';" "${config_config}" > /tmp/config.php.tmp
-            cat /tmp/config.php.tmp > "${config_config}"
-            rm -f /tmp/config.php.tmp
+            local tmp_config
+            tmp_config=$(mktemp /tmp/config.php.XXXXXX)
+            sed "/\$config\['index_page'\]/a \$config['proxy_ips'] = '';" "${config_config}" > "${tmp_config}"
+            cat "${tmp_config}" > "${config_config}"
+            rm -f "${tmp_config}"
         fi
         log "Proxy configuration updated"
     fi
