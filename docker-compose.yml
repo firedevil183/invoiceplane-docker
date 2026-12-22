@@ -87,3 +87,4 @@ volumes:
 networks:
   invoiceplane-net:
     driver: bridge
+    
