@@ -1,15 +1,9 @@
 services:
   invoiceplane:
-    healthcheck:
-      test: ["CMD", "/bin/bash", "/var/www/html/healthcheck.sh"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 30s
     image: firedevil183/invoiceplane-docker:latest
-    build:
-      context: .
-      dockerfile: Dockerfile
+    # build:
+    #   context: .
+    #   dockerfile: Dockerfile
     container_name: invoiceplane
     restart: unless-stopped
     read_only: true
@@ -32,6 +26,7 @@ services:
     ports:
       - "${APP_PORT:-8080}:80"
     environment:
+      TZ: ${TZ:-UTC}
       IP_URL: ${IP_URL:-http://localhost:8080}
       IP_DB_HOSTNAME: db
       IP_DB_PORT: 3306
@@ -42,11 +37,22 @@ services:
       REMOVE_INDEXPHP: ${REMOVE_INDEXPHP:-true}
       DISABLE_SETUP: ${DISABLE_SETUP:-false}
       PROXY_NETWORKS: ${PROXY_NETWORKS:-}
+      INSTALL_EINVOICE_TEMPLATES: ${INSTALL_EINVOICE_TEMPLATES:-}
+      PHP_MEMORY_LIMIT: ${PHP_MEMORY_LIMIT:-256M}
+      PHP_UPLOAD_MAX_FILESIZE: ${PHP_UPLOAD_MAX_FILESIZE:-32M}
+      PHP_POST_MAX_SIZE: ${PHP_POST_MAX_SIZE:-32M}
+      PHP_MAX_EXECUTION_TIME: ${PHP_MAX_EXECUTION_TIME:-120}
     volumes:
       - ./data/ipconfig.php:/var/www/html/ipconfig.php
       - ./data/uploads:/var/www/html/uploads
       - ./data/logs:/var/www/html/application/logs
       - ./data/storage:/var/www/html/storage
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/healthcheck.sh"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     depends_on:
       db:
         condition: service_healthy
@@ -93,4 +99,3 @@ volumes:
 networks:
   invoiceplane-net:
     driver: bridge
-    
