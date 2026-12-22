@@ -4,7 +4,7 @@ Hardened, multi-architecture Docker image for **InvoicePlane v1.x** — self-hos
 
 > **Note:** This image packages **InvoicePlane v1.x**. [InvoicePlane v2](https://github.com/InvoicePlane/InvoicePlane-v2) is a separate project currently in development.
 
-- **Source & Documentation:** [github.com/firedevil183/invoiceplane-docker](https://github.com/firedevil183/invoiceplane-docker)
+- **Source & Documentation:** [github.com/firedevil183de/invoiceplane-docker](https://github.com/firedevil183de/invoiceplane-docker)
 - **GitHub Container Registry:** `ghcr.io/firedevil183/invoiceplane-docker`
 
 ---
@@ -34,7 +34,7 @@ Hardened, multi-architecture Docker image for **InvoicePlane v1.x** — self-hos
 
 ## Quick Start (Docker Compose)
 
-1. **Download `docker-compose.yml` and `.env.example` from the [GitHub Repository](https://github.com/firedevil183/invoiceplane-docker):**
+1. **Download `docker-compose.yml` and `.env.example` from the [GitHub Repository](https://github.com/firedevil183de/invoiceplane-docker):**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/firedevil183/invoiceplane-docker/main/docker-compose.yml -o docker-compose.yml
@@ -79,7 +79,7 @@ Open `http://localhost:8080` (or your configured `IP_URL`) to complete the Invoi
 | `REMOVE_INDEXPHP` | `true` | Clean URLs without `index.php` |
 | `DISABLE_SETUP` | `false` | Disable setup wizard (`true` after setup) |
 
-For the full list of variables (PHP limits, session tuning, Sumex, backups, and helper commands like `logs` and `download-einvoice-templates.sh`), visit the **[full documentation on GitHub](https://github.com/firedevil183/invoiceplane-docker)**.
+For the full list of variables (PHP limits, session tuning, Sumex, backups, and helper commands like `logs` and `download-einvoice-templates.sh`), visit the **[full documentation on GitHub](https://github.com/firedevil183de/invoiceplane-docker)**.
 
 ---
 
