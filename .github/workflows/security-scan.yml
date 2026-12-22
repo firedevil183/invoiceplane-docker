@@ -31,8 +31,7 @@ jobs:
           dockerfile: Dockerfile
           format: sarif
           output-file: hadolint-results.sarif
-          # 'none' sorgt dafür, dass der Job nicht sofort abbricht, sondern erst den Bericht an GitHub sendet
-          failure-threshold: none
+          no-fail: true
 
       - name: Upload Hadolint SARIF to GitHub Security
         uses: github/codeql-action/upload-sarif@v4
