@@ -1,3 +1,32 @@
+# Umgebungsvariablen (enthält sensible Daten)
 .env
+
+# Lokale Daten und persistente Volumes
 data/
 !data/.gitkeep
+
+# Composer / PHP Abhängigkeiten (falls du die App lokal entwickelst)
+/vendor/
+/node_modules/
+/yarn.lock
+
+# IDE / Editor
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Betriebssystem
+.DS_Store
+Thumbs.db
+
+# Logs (lokal, nicht im Container)
+*.log
+npm-debug.log*
+yarn-error.log*
+
+# Temporäre Dateien
+*.tmp
+*.temp
+.cache/
